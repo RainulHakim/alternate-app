@@ -257,7 +257,7 @@ const callAI = async (systemPrompt, userPrompt, opts = {}) => {
   });
 
   if (!res.ok) {
-    const body = await res.json().catch((err)=> { return {}; });
+    const body = await res.json().catch(()=> { return {}; });
     throw new Error(body.error || `Request failed (${res.status})`);
   }
 
@@ -275,7 +275,7 @@ const callAI = async (systemPrompt, userPrompt, opts = {}) => {
   }
   const jsonStr = end > -1 ? raw.slice(start, end + 1) : raw.slice(start);
 
-  try { return JSON.parse(jsonStr); } catch (parseErr) { /* continue to repair attempt */ }
+  try { return JSON.parse(jsonStr); } catch { /* continue to repair attempt */ }
   // Repair attempt: close unclosed brackets
   try {
     let f = jsonStr.replace(/,\s*$/, "");
@@ -316,7 +316,7 @@ const callAIWithImage = async (systemPrompt, userPrompt, imageData, opts = {}) =
     else if (raw[i] === "}") { depth--; if (depth === 0) { end = i; break; } }
   }
   const jsonStr = end > -1 ? raw.slice(start, end + 1) : raw.slice(start);
-  try { return JSON.parse(jsonStr); } catch (_) {}
+  try { return JSON.parse(jsonStr); } catch { /* fall through to repair */ }
   try {
     let f = jsonStr.replace(/,\s*$/, "");
     const ob = (f.match(/\{/g)||[]).length - (f.match(/\}/g)||[]).length;
@@ -370,12 +370,12 @@ const fetchCompare   = ({ analysisA, analysisB, goal, restrictions }) =>
 const LS_KEY    = "alternate_v3";
 const LS_DONE   = "alternate_challenges_done";
 const LS_PTS    = "alternate_points_v1";
-const loadHistory  = () => { try { return JSON.parse(localStorage.getItem(LS_KEY))||[]; } catch (e) { return []; } };
-const saveHistory  = l  => { try { localStorage.setItem(LS_KEY, JSON.stringify(l.slice(0,40))); } catch (e) { /* ignore */ } };
-const loadDone     = () => { try { return JSON.parse(localStorage.getItem(LS_DONE))||[]; } catch (e) { return []; } };
-const saveDone     = d  => { try { localStorage.setItem(LS_DONE, JSON.stringify(d)); } catch (e) { /* ignore */ } };
-const loadPoints   = () => { try { return JSON.parse(localStorage.getItem(LS_PTS))||{total:0,badges:[]}; } catch (e) { return {total:0,badges:[]}; } };
-const savePoints   = p  => { try { localStorage.setItem(LS_PTS, JSON.stringify(p)); } catch (e) { /* ignore */ } };
+const loadHistory  = () => { try { return JSON.parse(localStorage.getItem(LS_KEY))||[]; } catch { return []; } };
+const saveHistory  = l  => { try { localStorage.setItem(LS_KEY, JSON.stringify(l.slice(0,40))); } catch { /* ignore */ } };
+const loadDone     = () => { try { return JSON.parse(localStorage.getItem(LS_DONE))||[]; } catch { return []; } };
+const saveDone     = d  => { try { localStorage.setItem(LS_DONE, JSON.stringify(d)); } catch { /* ignore */ } };
+const loadPoints   = () => { try { return JSON.parse(localStorage.getItem(LS_PTS))||{total:0,badges:[]}; } catch { return {total:0,badges:[]}; } };
+const savePoints   = p  => { try { localStorage.setItem(LS_PTS, JSON.stringify(p)); } catch { /* ignore */ } };
 
 /* ═══════════════════════════════════════════════════════════════
    WEEKLY NUTRITION HELPERS
@@ -1433,7 +1433,7 @@ const HomePage = ({setPage,onAnalyze,loading,result,onAnalyze2,loading2,result2}
     try {
       const v=await fetchCompare({analysisA:{result},analysisB:{result:result2},goal:"balance",restrictions:{tags:[]}});
       setHomeCmpVerdict(v);
-    } catch(e){ /* ignore */ }
+    } catch { /* ignore */ }
     finally { setHomeCmpVLoading(false); }
   };
   return (
@@ -1870,7 +1870,7 @@ const AppPage = ({user,onAnalyze,loading,result,onSave,onDietPoints,onSaveDiet,d
     try {
       const r=input.imageData ? await analyzeImageMeal(input) : await analyzeMeal(input);
       setResult2(r);
-    } catch(e){ /* silently ignore */ }
+    } catch { /* silently ignore */ }
     finally { setLoading2(false); }
   };
 
@@ -1880,7 +1880,7 @@ const AppPage = ({user,onAnalyze,loading,result,onSave,onDietPoints,onSaveDiet,d
     try {
       const v=await fetchCompare({analysisA:{result},analysisB:{result:result2},goal:"balance",restrictions:{tags:[]}});
       setCmpVerdict(v);
-    } catch(e){ /* ignore */ }
+    } catch { /* ignore */ }
     finally { setCmpVLoading(false); }
   };
 
@@ -2124,13 +2124,13 @@ const AppPage = ({user,onAnalyze,loading,result,onSave,onDietPoints,onSaveDiet,d
 ═══════════════════════════════════════════════════════════════ */
 const InsightsPage = ({history,settings,showToast,onScoreBonus}) => {
   const [data,setData]=useState(null);
-  const [loading,setLoading]=useState(false);
-  const [done,setDone]=useState([]);
+  const [failed,setFailed]=useState(false);
+  const [done,setDone]=useState(()=>{ try { const d = loadDone(); return d && d.length ? d : []; } catch { return []; } });
   const bonusAwarded=useRef(false);
 
-  useEffect(()=>{ try { const d = loadDone(); if(d && d.length) setDone(d); } catch{} },[]);
   const recent=history.slice(0,10);
   const enough=recent.length>=3;
+  const loading=enough&&!data&&!failed;
 
   const toggleDone=id=>{
     const next=done.includes(id)?done.filter(x=>x!==id):[...done,id];
@@ -2139,7 +2139,6 @@ const InsightsPage = ({history,settings,showToast,onScoreBonus}) => {
 
   useEffect(()=>{
     if(!enough||data) return;
-    setLoading(true);
     const analyses=recent.map(h=>({
       created_at:h.created_at,title:h.result.title,
       nutrition_estimate:h.result.nutrition_estimate,
@@ -2148,9 +2147,21 @@ const InsightsPage = ({history,settings,showToast,onScoreBonus}) => {
     }));
     fetchInsights({goal:settings.goal,restrictions:settings.restrictions,analyses})
       .then(setData)
-      .catch(e=>{showToast(e.message||"Insights failed.");})
-      .finally(()=>setLoading(false));
+      .catch(e=>{setFailed(true);showToast(e.message||"Insights failed.");});
   },[enough]);
+
+  const weekAnalyses=getLastWeekAnalyses(history);
+  const healthScore=calculateHealthScore(weekAnalyses);
+  const weekAlerts=getWeeklyAlerts(weekAnalyses);
+
+  // Award +50 pts bonus once when weekly score is >= 80.
+  // Declared before the early return so hooks run in the same order on every render.
+  useEffect(()=>{
+    if(enough&&healthScore&&healthScore.overall>=80&&!bonusAwarded.current&&onScoreBonus){
+      bonusAwarded.current=true;
+      onScoreBonus();
+    }
+  },[enough,healthScore,onScoreBonus]);
 
   if(!enough) return (
     <div style={{minHeight:"100vh",background:"var(--cream)",paddingTop:80,display:"flex",alignItems:"center",justifyContent:"center"}}>
@@ -2165,18 +2176,6 @@ const InsightsPage = ({history,settings,showToast,onScoreBonus}) => {
       </div>
     </div>
   );
-
-  const weekAnalyses=getLastWeekAnalyses(history);
-  const healthScore=calculateHealthScore(weekAnalyses);
-  const weekAlerts=getWeeklyAlerts(weekAnalyses);
-
-  // Award +50 pts bonus once when weekly score is >= 80
-  useEffect(()=>{
-    if(healthScore&&healthScore.overall>=80&&!bonusAwarded.current&&onScoreBonus){
-      bonusAwarded.current=true;
-      onScoreBonus();
-    }
-  },[healthScore,onScoreBonus]);
 
   return (
     <div style={{minHeight:"100vh",background:"var(--cream)",paddingTop:80}}>
@@ -2702,7 +2701,7 @@ const HistoryPage = ({history,setHistory,onView,showToast,settings}) => {
 /* ═══════════════════════════════════════════════════════════════
    SETTINGS PAGE
 ═══════════════════════════════════════════════════════════════ */
-const SettingsPage = ({user,settings,onSave}) => {
+const SettingsPage = ({settings,onSave}) => {
   const [goal,setGoal]=useState(settings.goal||"balance");
   const [restr,setRestr]=useState(settings.restrictions?.tags||[]);
   const [name,setName]=useState(settings.name||"");
@@ -3058,8 +3057,8 @@ export default function App() {
 
   // load history + points from localStorage
   useEffect(()=>{
-    try { const h = loadHistory(); if(h && h.length) setHistory(h); } catch{}
-    try { const p = loadPoints(); setPoints(p.total||0); } catch{}
+    try { const h = loadHistory(); if(h && h.length) setHistory(h); } catch { /* ignore */ }
+    try { const p = loadPoints(); setPoints(p.total||0); } catch { /* ignore */ }
   },[]);
 
   const handleAnalyze = useCallback(async(input,isHome=false)=>{

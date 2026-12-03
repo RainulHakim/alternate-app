@@ -1,26 +1,99 @@
-# alternate-app
-AlternAte is a dynamic nutrition assistant that analyzes meals and suggests smarter swaps without sacrificing taste or convenience. Users choose goals and dietary constraints, receive macro estimates and ingredient insights, save results, and compare meals. Powered by secure server-side AI with a design-forward, interactive interface
+<div align="center">
 
-What it does
-AlternAte is an AI-powered nutrition assistant. You can type any meal, like: “Grilled chicken sandwich with fries and iced tea.” In seconds, AlternAte shows: Calories Protein, carbs, fat Fiber, sugar, sodium Health flags (like high sodium or low fiber) It also gives you 3 smarter swaps based on your goal, whether that’s weight loss, muscle gain, heart health, or just eating balanced.
+# AlternAte
 
-Compare Two Meals
+**Type or photograph any meal. AlternAte breaks down its nutrition, flags health risks and suggests three smarter swaps for your goal.**
 
-You can compare two meals side by side. For example: A burrito bowl vs. a loaded quesadilla. AlternAte breaks down both meals and explains: Which one better fits your goal The tradeoffs How to improve either one It doesn’t just show numbers. It tells you what actually matters.
+[![CI](https://github.com/RainulHakim/alternate-app/actions/workflows/ci.yml/badge.svg)](https://github.com/RainulHakim/alternate-app/actions/workflows/ci.yml)
+[![Live](https://img.shields.io/badge/live-alternate--app--pi.vercel.app-2d6a4f)](https://alternate-app-pi.vercel.app)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-2.5%20Flash-4285F4?logo=googlegemini&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-Serverless-000?logo=vercel)
 
-Check Your Whole Diet
+[**Try it live**](https://alternate-app-pi.vercel.app)
 
-You can paste your entire day of eating, and AlternAte will: Score it from 0–100 Tell you what’s working Point out what’s too high or too low Suggest a realistic improved version of your day You can also upload a food photo for analysis.
+<img src="docs/screenshot.jpg" alt="AlternAte home page" width="820">
 
-Meal Log and Weekly Score
+**Used by 100+ Davidson College students.**
 
-Every meal you analyze can be saved. Your saved meals build a weekly health score based on things like: Sodium control Sugar control Fiber intake Protein balance Calorie balance Variety The score updates automatically and gives you a tier rating from low to very good.
+</div>
 
-Leaderboard and Points
+## Features
 
-AlternAte also makes healthy eating social. You can compete with friends on a weekly leaderboard. The better your score, the higher you rank. You earn points for actions like: Saving meals Completing diet checks Logging consistently Reaching high weekly scores It turns nutrition into something interactive instead of overwhelming.
+| Feature            | What it does                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Meal analysis**  | Calories, protein, carbs, fat, fiber, sugar and sodium, plus health flags (high sodium, low fiber, …) and **3 goal-based swaps**         |
+| **Photo analysis** | Snap or upload a food photo and get the same breakdown using Gemini vision                                                             |
+| **Compare meals**  | Two meals side by side: which fits your goal better, the tradeoffs, and how to improve either                                         |
+| **Diet check**     | Paste a whole day of eating to get a 0–100 score, what's working, what's off, and a realistic improved version of the day               |
+| **Weekly score**   | Saved meals roll up into a weekly health score (sodium, sugar, fiber, protein, calories, variety) with a tier rating and pattern insights |
+| **Leaderboard**    | Points for saving meals, finishing diet checks and logging consistently, with a weekly leaderboard against friends                    |
 
-How we built it
-The app is built with React and Vite. All AI calls go through a secure Vercel serverless function so the API key is never exposed to users. I use two Gemini models: One for full analysis, comparisons, and vision One lightweight version for fast meal breakdowns All responses are forced into strict JSON so the data stays structured and reliable. Meal history and points are stored locally in the browser for the prototype.
+Goals supported: weight loss, muscle gain, heart health and balanced eating, with dietary restrictions applied to every suggestion.
 
+## How it works
 
+```mermaid
+flowchart LR
+  UI[React SPA] -->|meal text / photo + goal| FN[/api/gemini<br/>Vercel serverless function/]
+  FN -->|API key stays server-side| G1[Gemini 2.5 Flash<br/>analysis · compare · vision]
+  FN --> G2[Gemini 2.5 Flash-Lite<br/>fast breakdowns]
+  G1 & G2 -->|strict JSON| FN --> UI
+  UI --> LS[(localStorage<br/>meal log · points)]
+```
+
+- **The API key never reaches the browser.** All model calls go through one serverless function. Locally, a small Express proxy does the same job.
+- **Two models, matched to the task.** Full analysis, comparisons and vision use Gemini 2.5 Flash. Quick breakdowns use Flash-Lite for speed and cost.
+- **Structured output.** Responses are requested as strict JSON, and malformed responses are repaired before parsing, so the UI always gets structured data.
+- **Client-side persistence.** The meal log, points and completed tips live in `localStorage` for this prototype.
+
+## Tech stack
+
+**Frontend:** React 19, Vite 7, Tailwind CSS, Framer Motion, shadcn-style UI primitives, Lucide<br/>
+**Backend:** Vercel serverless function (production), Express proxy (local development)<br/>
+**AI:** Google Gemini 2.5 Flash and Flash-Lite (text and vision)<br/>
+**Tooling:** ESLint, GitHub Actions
+
+## Getting started
+
+The app lives in [`my-app/`](my-app).
+
+```bash
+cd my-app
+npm install
+echo "GEMINI_API_KEY=your_key_here" > .env.local   # from Google AI Studio
+npm run dev
+```
+
+`npm run dev` starts the Gemini proxy (port 5174) and the Vite dev server together.
+
+| Command               | Purpose                                     |
+| --------------------- | ------------------------------------------- |
+| `npm run dev`         | Proxy + Vite dev server                     |
+| `npm run dev:vite`    | Vite only                                   |
+| `npm run start:proxy` | Local Gemini proxy only                     |
+| `npm run build`       | Production build                            |
+| `npm run lint`        | ESLint                                      |
+| `npm run test:gemini` | Check the Gemini key and connection         |
+
+**Deploying:** import the repo into Vercel with **Root Directory `my-app`** and set `GEMINI_API_KEY` as an environment variable.
+
+## Project structure
+
+```
+my-app/
+  api/gemini.js          Vercel serverless function (production AI endpoint)
+  server/                local Express proxy that mirrors the function
+  scripts/               env check and Gemini connection test
+  src/
+    App.jsx              pages: analyze, compare, diet check, history, insights, leaderboard
+    components/ui/       hero, buttons, cards, text animation
+    lib/utils.ts         class-name helper
+  vercel.json            build + function settings
+docs/                    screenshots
+```
+
+## Team
+
+Built at Davidson College by Rainul Hakim and [Jogarenas](https://github.com/Jogarenas).

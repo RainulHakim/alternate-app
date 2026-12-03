@@ -26,4 +26,9 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  {
+    // Serverless function, local proxy, scripts and config run in Node
+    files: ['api/**/*.js', 'server/**/*.{js,cjs}', 'scripts/**/*.{js,cjs}', '*.config.js'],
+    languageOptions: { globals: globals.node },
+  },
 ])

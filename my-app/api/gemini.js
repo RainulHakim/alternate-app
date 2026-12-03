@@ -59,7 +59,7 @@ export default async function handler(req, res) {
       try {
         const errJson = errBody ? JSON.parse(errBody) : null;
         if (errJson?.error?.message) errMessage = errJson.error.message;
-      } catch (_) {}
+      } catch { /* ignore */ }
       return res.status(r.status).json({ error: errMessage });
     }
 
