@@ -4,19 +4,19 @@
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '10mb',   // allow base64 image uploads
+      sizeLimit: "10mb", // allow base64 image uploads
     },
   },
 };
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const GEMINI_KEY = (process.env.GEMINI_API_KEY || '').replace(/^\uFEFF/, '').trim();
+  const GEMINI_KEY = (process.env.GEMINI_API_KEY || "").replace(/^\uFEFF/, "").trim();
   if (!GEMINI_KEY) {
-    return res.status(500).json({ error: 'Server misconfigured: GEMINI_API_KEY missing' });
+    return res.status(500).json({ error: "Server misconfigured: GEMINI_API_KEY missing" });
   }
 
   try {
@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     }
 
     const requestBody = {
-      contents: [{ role: 'user', parts }],
+      contents: [{ role: "user", parts }],
       generationConfig: {
         temperature: 0.2,
         max_output_tokens: maxTokens || 2048,
@@ -45,10 +45,10 @@ export default async function handler(req, res) {
     }
 
     const r = await fetch(endpoint, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': GEMINI_KEY,
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_KEY,
       },
       body: JSON.stringify(requestBody),
     });
@@ -59,21 +59,23 @@ export default async function handler(req, res) {
       try {
         const errJson = errBody ? JSON.parse(errBody) : null;
         if (errJson?.error?.message) errMessage = errJson.error.message;
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
       return res.status(r.status).json({ error: errMessage });
     }
 
     const data = await r.json();
-    let text = '';
+    let text = "";
     if (data?.candidates?.[0]?.content?.parts) {
-      text = data.candidates[0].content.parts.map(p => p.text || '').join('');
+      text = data.candidates[0].content.parts.map((p) => p.text || "").join("");
     } else {
       text = JSON.stringify(data);
     }
 
     return res.json({ text, raw: data });
   } catch (e) {
-    console.error('Gemini function error', e);
+    console.error("Gemini function error", e);
     return res.status(500).json({ error: e.message });
   }
 }

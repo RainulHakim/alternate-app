@@ -1,10 +1,5 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import {
-  calculateHealthScore,
-  getDietTier,
-  getLastWeekAnalyses,
-  getWeeklyAlerts,
-} from "./scoring";
+import { calculateHealthScore, getDietTier, getLastWeekAnalyses, getWeeklyAlerts } from "./scoring";
 
 const meal = (nutrition, extra = {}) => ({
   created_at: new Date().toISOString(),
@@ -14,8 +9,13 @@ const meal = (nutrition, extra = {}) => ({
 });
 
 const balanced = {
-  calories: 600, protein_g: 40, carbs_g: 60, fat_g: 20,
-  fiber_g: 12, sugar_g: 10, sodium_mg: 800,
+  calories: 600,
+  protein_g: 40,
+  carbs_g: 60,
+  fat_g: 20,
+  fiber_g: 12,
+  sugar_g: 10,
+  sodium_mg: 800,
 };
 
 describe("calculateHealthScore", () => {

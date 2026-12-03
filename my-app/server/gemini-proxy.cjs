@@ -1,28 +1,31 @@
 #!/usr/bin/env node
-const path = require('path');
-const appRoot = path.join(__dirname, '..');
+const path = require("path");
+const appRoot = path.join(__dirname, "..");
 // Load .env then .env.local (local overrides); try both so key works from either file
-require('dotenv').config({ path: path.join(appRoot, '.env') });
-require('dotenv').config({ path: path.join(appRoot, '.env.local'), override: true });
+require("dotenv").config({ path: path.join(appRoot, ".env") });
+require("dotenv").config({ path: path.join(appRoot, ".env.local"), override: true });
 
-const express = require('express');
-const fetch = require('node-fetch');
-const bodyParser = require('body-parser');
+const express = require("express");
+const fetch = require("node-fetch");
+const bodyParser = require("body-parser");
 
 const app = express();
-app.use(bodyParser.json({ limit: '10mb' }));
+app.use(bodyParser.json({ limit: "10mb" }));
 
 const PORT = process.env.PORT || 5174;
 // Trim and strip BOM so key from file is valid
-const GEMINI_KEY = (process.env.GEMINI_API_KEY || '').replace(/^\uFEFF/, '').trim();
+const GEMINI_KEY = (process.env.GEMINI_API_KEY || "").replace(/^\uFEFF/, "").trim();
 if (!GEMINI_KEY) {
-  console.warn('Warning: GEMINI_API_KEY not set. Check my-app/.env.local (or .env) and restart the proxy.');
+  console.warn(
+    "Warning: GEMINI_API_KEY not set. Check my-app/.env.local (or .env) and restart the proxy.",
+  );
 } else {
-  console.log('GEMINI_API_KEY loaded (%d chars).', GEMINI_KEY.length);
+  console.log("GEMINI_API_KEY loaded (%d chars).", GEMINI_KEY.length);
 }
 
-app.post('/api/gemini', async (req, res) => {
-  if (!GEMINI_KEY) return res.status(500).json({ error: 'Server misconfigured: GEMINI_API_KEY missing' });
+app.post("/api/gemini", async (req, res) => {
+  if (!GEMINI_KEY)
+    return res.status(500).json({ error: "Server misconfigured: GEMINI_API_KEY missing" });
   try {
     const { model, system, prompt, responseMimeType, maxTokens, imageData } = req.body;
     // Gemini API: support both header and query key (some setups require query param)
@@ -33,15 +36,17 @@ app.post('/api/gemini', async (req, res) => {
       parts.push({ inline_data: { mime_type: imageData.mimeType, data: imageData.base64 } });
     }
     const requestBody = {
-      contents: [{
-        role: 'user',
-        parts
-      }],
+      contents: [
+        {
+          role: "user",
+          parts,
+        },
+      ],
       generationConfig: {
         temperature: 0.2,
         max_output_tokens: maxTokens || 2048,
-        ...(responseMimeType && { response_mime_type: responseMimeType })
-      }
+        ...(responseMimeType && { response_mime_type: responseMimeType }),
+      },
     };
     if (system) {
       requestBody.systemInstruction = { parts: [{ text: system }] };
@@ -49,12 +54,12 @@ app.post('/api/gemini', async (req, res) => {
     }
 
     const r = await fetch(endpoint, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': GEMINI_KEY  // key also in URL for compatibility
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_KEY, // key also in URL for compatibility
       },
-      body: JSON.stringify(requestBody)
+      body: JSON.stringify(requestBody),
     });
     if (!r.ok) {
       const errBody = await r.text().catch(() => null);
@@ -66,23 +71,23 @@ app.post('/api/gemini', async (req, res) => {
       return res.status(r.status).json({ error: errMessage });
     }
     const data = await r.json();
-    let text = '';
+    let text = "";
     if (data?.candidates?.[0]?.content?.parts) {
-      text = data.candidates[0].content.parts.map(p => p.text || '').join('');
+      text = data.candidates[0].content.parts.map((p) => p.text || "").join("");
     } else {
       text = JSON.stringify(data);
     }
     return res.json({ text, raw: data });
   } catch (e) {
-    console.error('Proxy error', e);
+    console.error("Proxy error", e);
     return res.status(500).json({ error: e.message });
   }
 });
 
 if (process.env.STATIC_SERVE) {
-  const dist = path.join(__dirname, '..', 'dist');
+  const dist = path.join(__dirname, "..", "dist");
   app.use(express.static(dist));
-  app.get('*', (req,res)=>res.sendFile(path.join(dist, 'index.html')));
+  app.get("*", (req, res) => res.sendFile(path.join(dist, "index.html")));
 }
 
-app.listen(PORT, ()=>console.log(`Gemini proxy running on http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`Gemini proxy running on http://localhost:${PORT}`));
