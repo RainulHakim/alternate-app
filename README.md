@@ -53,7 +53,7 @@ flowchart LR
 **Frontend:** React 19, Vite 7, Tailwind CSS, Framer Motion, shadcn-style UI primitives, Lucide<br/>
 **Backend:** Vercel serverless function (production), Express proxy (local development)<br/>
 **AI:** Google Gemini 2.5 Flash and Flash-Lite (text and vision)<br/>
-**Tooling:** ESLint, GitHub Actions
+**Tooling:** ESLint, Vitest, GitHub Actions
 
 ## Getting started
 
@@ -75,6 +75,7 @@ npm run dev
 | `npm run start:proxy` | Local Gemini proxy only                     |
 | `npm run build`       | Production build                            |
 | `npm run lint`        | ESLint                                      |
+| `npm test`            | Unit tests (Vitest)                         |
 | `npm run test:gemini` | Check the Gemini key and connection         |
 
 **Deploying:** import the repo into Vercel with **Root Directory `my-app`** and set `GEMINI_API_KEY` as an environment variable.
@@ -83,15 +84,28 @@ npm run dev
 
 ```
 my-app/
-  api/gemini.js          Vercel serverless function (production AI endpoint)
-  server/                local Express proxy that mirrors the function
-  scripts/               env check and Gemini connection test
+  api/gemini.js              Vercel serverless function (production AI endpoint)
+  server/gemini-proxy.cjs    local Express proxy that mirrors the function
+  scripts/                   env check and Gemini connection test
   src/
-    App.jsx              pages: analyze, compare, diet check, history, insights, leaderboard
-    components/ui/       hero, buttons, cards, text animation
-    lib/utils.ts         class-name helper
-  vercel.json            build + function settings
-docs/                    screenshots
+    App.jsx                  app shell: state, routing between pages, persistence
+    api/
+      client.js              typed wrappers around /api/gemini (analyze, compare, diet, insights)
+      prompts.js             system prompts, one per feature
+    pages/                   Home, Analyze, Meal Log, Insights, Leaderboard, Settings, Auth
+    components/
+      ui.jsx                 primitives: Btn, Card, Pill, Spinner, Toast, ...
+      layout/                Nav, Logo, hero background
+      meal/                  meal input, results, alternatives, compare, diet check
+      nutrition/             nutrient ribbon, impact meter, flags
+    hooks/                   scroll-reveal and count-up animations
+    lib/
+      scoring.js             weekly health score, alerts, diet tiers (unit tested)
+      storage.js             localStorage persistence
+      constants.js           goals, restrictions, examples
+    styles/GlobalStyles.jsx  design tokens and global CSS
+  vercel.json                build + function settings
+docs/                        screenshots
 ```
 
 ## Team
